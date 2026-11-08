@@ -1,4 +1,20 @@
-# Silent Hill — port nativo para PC
+<h1 align="center">Silent Hill — port nativo para PC</h1>
+
+<p align="center"><i>Silent Hill (PS1, PAL SLES-01514): native PC port by static recompilation (PSXRecomp), with modern controls. Bring your own disc.</i></p>
+
+<p align="center">
+  <a href="https://github.com/otavix010/silent-hill-pc/commits/main"><img alt="Última atualização" src="https://img.shields.io/github/last-commit/otavix010/silent-hill-pc?label=%C3%BAltima%20atualiza%C3%A7%C3%A3o"></a>
+  <a href="https://github.com/otavix010/otavix-launcher/releases/latest"><img alt="Baixar o Otavix Launcher" src="https://img.shields.io/badge/Otavix%20Launcher-baixar-b00020"></a>
+</p>
+
+<p align="center">
+  <a href="#o-que-é">O que é</a> ·
+  <a href="#como-jogar">Como jogar</a> ·
+  <a href="#controles-modernos">Controles modernos</a> ·
+  <a href="#cor-de-tv">Cor de TV</a> ·
+  <a href="#fluidez-50-fps">Fluidez 50 FPS</a> ·
+  <a href="#english-summary">English</a>
+</p>
 
 > **Projeto de fãs, sem fins lucrativos, sem relação com a Konami.** *Silent Hill* é marca registrada da Konami Digital Entertainment. Este repositório **não contém o jogo**: você precisa da **sua própria cópia** do disco (a versão europeia, **SLES-01514**).
 
