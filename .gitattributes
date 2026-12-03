@@ -3,3 +3,5 @@
 /*.ps1 text eol=crlf
 *.png binary
 *.ico binary
+# os scripts do Linux com LF (o bash não lê CRLF)
+*.sh text eol=lf

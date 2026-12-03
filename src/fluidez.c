@@ -31,7 +31,11 @@
  *
  * As demonstrações da tela de título usam o intervalo gravado nelas, e não mudam.
  */
+#ifdef _WIN32
 #include <windows.h>
+#else
+#include <time.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -58,8 +62,9 @@ static double  s_avisou_em = -1e9;
 static int     s_cheia = 1;
 static double  s_lento;
 static int     s_fixo;
-static ULONG64 s_ciclos;
+static uint64_t s_ciclos;
 
+#ifdef _WIN32
 static double agora(void)
 {
     LARGE_INTEGER c;
@@ -87,6 +92,37 @@ static void simula_cpu_lenta(void)
     }
     s_ciclos = c;
 }
+#else
+/* Linux: o relógio monotônico e o tempo de CPU da própria thread; o teste de CPU lenta gira
+ * pelo tempo de CPU da thread (no Windows, pelos ciclos) */
+static double segundos(clockid_t relogio)
+{
+    struct timespec t;
+    if (clock_gettime(relogio, &t) != 0) return 0.0;
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+
+static double agora(void) { return segundos(CLOCK_MONOTONIC); }
+
+static double cpu_da_thread(void) { return segundos(CLOCK_THREAD_CPUTIME_ID); }
+
+static uint64_t ns_da_thread(void)
+{
+    struct timespec t;
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) != 0) return 0;
+    return (uint64_t)t.tv_sec * 1000000000u + (uint64_t)t.tv_nsec;
+}
+
+static void simula_cpu_lenta(void)
+{
+    uint64_t c = ns_da_thread(), alvo;
+    if (s_ciclos) {
+        alvo = c + (uint64_t)((double)(c - s_ciclos) * s_lento);
+        do c = ns_da_thread(); while (c < alvo);
+    }
+    s_ciclos = c;
+}
+#endif
 
 static void ajusta(double t, double vbps, double ocupada, double fracao)
 {
@@ -137,10 +173,14 @@ static void mede(int aberta)
 
 static void ativa(void)
 {
-    LARGE_INTEGER f;
     const char *lento = getenv("SH_FLUIDEZ_LENTO");
+#ifdef _WIN32
+    LARGE_INTEGER f;
     QueryPerformanceFrequency(&f);
     s_freq = (double)f.QuadPart;
+#else
+    s_freq = 1.0;
+#endif
     s_lento = lento ? atof(lento) : 0.0;
     s_fixo = getenv("SH_FLUIDEZ_FIXO") != NULL;
     s_ciclos = 0;

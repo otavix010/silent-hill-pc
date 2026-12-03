@@ -59,10 +59,15 @@ psxrecomp_add_game_runtime(psx-runtime
 target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/controles_modernos.c")
 # Opções do Otavix Launcher que o runtime só leria pelo mini-launcher do framework
 target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/opcoes_launcher.c")
-# Medidor de desempenho (F10 / SH_OSD=1): contadores do Windows (PDH) e a DXGI
-target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/medidor.c"
-                                   "${CMAKE_CURRENT_SOURCE_DIR}/src/otavix_osd.c")
-target_link_libraries(psx-runtime PRIVATE pdh dxgi gdi32 user32)
+# Medidor de desempenho (F10 / SH_OSD=1): contadores do Windows (PDH) e a DXGI; no Linux só o
+# plugin que o manifesto declara, com um aviso no log
+if(WIN32)
+    target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/medidor.c"
+                                       "${CMAKE_CURRENT_SOURCE_DIR}/src/otavix_osd.c")
+    target_link_libraries(psx-runtime PRIVATE pdh dxgi gdi32 user32)
+else()
+    target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/medidor_linux.c")
+endif()
 # Movimento suave: a interpolação de apresentação do PSXRecomp (só um mod pode ligar)
 target_sources(psx-runtime PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src/movimento_suave.c")
 # Fluidez 50 FPS: o gameplay espera 1 VBlank por quadro, com a CPU emulada 2x ([timing] do game.toml)
