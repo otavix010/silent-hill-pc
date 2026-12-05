@@ -98,9 +98,10 @@ submodulo() {   # pasta url sha
 # correções nossas no PSXRecomp baixado e o recompilador refeito em cima delas: o
 # tools/compile_overlays.py entra no hash do gerador de código, e o runtime recusa (todas as fases no
 # interpretador) um psxrecomp-game com o hash de antes
-# --no-download: no Linux, sem ele o PSXRecomp desta versão confere o compilador e depois exige o passo
-# que só existe no Windows ("Toolchain ensure succeeded but bin/ is not usable for emitters"); com ele,
-# usa o cmake/ninja/clang do PATH (o do sistema ou o portátil que a etapa 1 ativou)
+# --no-download (e o --no-toolchain-download do generate e do rebuild): no Linux, sem ele o PSXRecomp
+# desta versão confere o compilador e depois exige o passo que só existe no Windows ("Toolchain ensure
+# succeeded but bin/ is not usable for emitters"); com ele, usa o cmake/ninja/clang do PATH (o do
+# sistema ou o portátil que a etapa 1 ativou)
 corrige_framework() {
     executa "$PY" "$R/patches/psxrecomp_sh1.py" "$R/psxrecomp"
     executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" ensure-emitters --project-root "$R" --no-download
@@ -212,12 +213,12 @@ e_disco() {
 e_traduzir() {
     corrige_framework   # também no --de 3_traduzir, depois de atualizar o port
     msg 'traduzindo o código do jogo para C (generated/)'
-    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" generate --config "$R/game.toml" --project-root "$R" --disc "$(head -n 1 "$IMAGEM")"
+    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" generate --config "$R/game.toml" --project-root "$R" --no-toolchain-download --disc "$(head -n 1 "$IMAGEM")"
 }
 e_compilar() {
     corrige_framework   # também no --de 4_compilar
     msg 'compilando (leva alguns minutos)'
-    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" rebuild --config "$R/game.toml" --project-root "$R" --build-dir "$R/build-release" --no-pgo
+    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" rebuild --config "$R/game.toml" --project-root "$R" --build-dir "$R/build-release" --no-pgo --no-toolchain-download
     [ -x "$R/build-release/SilentHill" ] || erro 'a compilação terminou sem o build-release/SilentHill'
     # recompilador e runtime com o mesmo hash, senão o jogo recusa compilar as fases e roda tudo no
     # interpretador (bem mais lento) sem avisar ninguém
