@@ -98,9 +98,12 @@ submodulo() {   # pasta url sha
 # correções nossas no PSXRecomp baixado e o recompilador refeito em cima delas: o
 # tools/compile_overlays.py entra no hash do gerador de código, e o runtime recusa (todas as fases no
 # interpretador) um psxrecomp-game com o hash de antes
+# --no-download: no Linux, sem ele o PSXRecomp desta versão confere o compilador e depois exige o passo
+# que só existe no Windows ("Toolchain ensure succeeded but bin/ is not usable for emitters"); com ele,
+# usa o cmake/ninja/clang do PATH (o do sistema ou o portátil que a etapa 1 ativou)
 corrige_framework() {
     executa "$PY" "$R/patches/psxrecomp_sh1.py" "$R/psxrecomp"
-    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" ensure-emitters --project-root "$R"
+    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" ensure-emitters --project-root "$R" --no-download
 }
 # cmake, ninja e um compilador C/C++ do sistema (numa distribuição com eles instalados, o PSXRecomp
 # usa esses)
