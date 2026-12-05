@@ -4,6 +4,20 @@ O Otavix Launcher mostra este arquivo na página "Novidades" do jogo. Cada atual
 "## <data> · <versão>" e o texto em português (### pt), inglês (### en) e, quando houver, espanhol (### es).
 As mais novas ficam em cima.
 
+## 05/12/2026 · 0.3.0
+### pt
+- **Versão para Linux e SteamOS (beta):** o Silent Hill agora também roda nativo no Linux, gerado a partir da sua cópia do disco, como no Windows.
+- **Nada para instalar no SteamOS:** o compilador necessário é baixado automaticamente na primeira geração (~830 MB).
+- **Fases interpretadas no Linux:** nesta versão, as fases do jogo rodam no interpretador (no Windows elas são compiladas), por isso podem ficar mais lentas que no Windows.
+### en
+- **Linux and SteamOS version (beta):** Silent Hill now also runs natively on Linux, generated from your own copy of the disc, just like on Windows.
+- **Nothing to install on SteamOS:** the required compiler is downloaded automatically on the first generation (~830 MB).
+- **Interpreted stages on Linux:** in this version the game's stages run in the interpreter (on Windows they are compiled), so they may run slower than on Windows.
+### es
+- **Versión para Linux y SteamOS (beta):** Silent Hill ahora también funciona de forma nativa en Linux, generado a partir de tu copia del disco, igual que en Windows.
+- **Nada que instalar en SteamOS:** el compilador necesario se descarga automáticamente en la primera generación (~830 MB).
+- **Fases interpretadas en Linux:** en esta versión, las fases del juego se ejecutan en el intérprete (en Windows se compilan), por lo que pueden ir más lentas que en Windows.
+
 ## 26/10/2026 · 0.2.1
 ### pt
 - **Fim da câmera lenta e do som picotando em PCs mais modestos:** o mod Fluidez 50 FPS (ligado por padrão) dobra a CPU emulada do PlayStation. Num PC em que isso passava do que um núcleo aguenta, o jogo inteiro andava mais devagar, o som picotava (como no rádio ao sair do café) e o medidor caía para perto de 49. Agora o Fluidez se ajusta sozinho: nas cenas pesadas o jogo pode desenhar menos quadros, mas sempre na velocidade certa e com o som inteiro. Em PCs com folga nada muda.
