@@ -19,6 +19,11 @@ PSXRECOMP_URL='https://github.com/mstan/psxrecomp.git'
 PSXRECOMP_SHA='7097d5367d37e228ce95e4d2b38739d619904fd7'
 RECOMPUI_URL='https://github.com/RetroPortingToolKit/recomp-ui.git'
 RECOMPUI_SHA='3f1d6f122a58823614abce14f5b86f4d165a629c'
+# compilador portátil do PSXRecomp (cmake, ninja, clang e um sysroot com as bibliotecas), para o
+# SteamOS e outros sistemas sem compilador instalado
+TC_URL='https://github.com/RetroPortingToolKit/RetroPorting-Toolchains/releases/download/v1.0.14/cmake-clang-v1-linux-x64.zip'
+TC_DADOS="${XDG_DATA_HOME:-$HOME/.local/share}/retcomm"
+TC_ENV="$TC_DADOS/toolchains/cmake-clang-v1/latest/env.sh"
 
 msg() { echo "[gerar] $*"; }
 erro() { echo "[gerar] ERRO: $*" >&2; exit 1; }
@@ -97,12 +102,44 @@ corrige_framework() {
     executa "$PY" "$R/patches/psxrecomp_sh1.py" "$R/psxrecomp"
     executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" ensure-emitters --project-root "$R"
 }
+# cmake, ninja e um compilador C/C++ do sistema (numa distribuição com eles instalados, o PSXRecomp
+# usa esses)
+tem_nativas() {
+    command -v cmake >/dev/null 2>&1 && command -v ninja >/dev/null 2>&1 || return 1
+    command -v cc >/dev/null 2>&1 || command -v gcc >/dev/null 2>&1 || command -v clang >/dev/null 2>&1 || return 1
+    command -v c++ >/dev/null 2>&1 || command -v g++ >/dev/null 2>&1 || command -v clang++ >/dev/null 2>&1
+}
+# põe o compilador portátil no PATH desta geração (só aqui: nada muda no sistema nem no .bashrc)
+ativa_pack() {
+    [ -f "$TC_ENV" ] || return 1
+    # shellcheck disable=SC1090
+    . "$TC_ENV"
+}
 e_ferramentas() {
     msg 'baixando o PSXRecomp e a interface dele (versões fixadas)'
     submodulo psxrecomp "$PSXRECOMP_URL" "$PSXRECOMP_SHA"
     submodulo recomp-ui "$RECOMPUI_URL" "$RECOMPUI_SHA"
-    msg 'compilador do PSXRecomp (cmake-clang-v1; baixa uma vez para ~/.local/share/retcomm)'
-    executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" ensure-toolchain --project-root "$R"
+    if tem_nativas; then
+        msg 'compilador: o do sistema (cmake, ninja e C/C++ instalados)'
+        executa "$PY" "$R/psxrecomp/psxrecomp_cli.py" ensure-toolchain --project-root "$R"
+        return
+    fi
+    # Sem compilador no sistema (SteamOS): o PSXRecomp desta versão não baixa o pacote dele sozinho no
+    # Linux, só instala de um .zip. Baixamos a versão fixada uma vez e instalamos com o HOME numa pasta
+    # temporária, porque o instalador acrescentaria o pacote ao PATH no .bashrc do usuário.
+    if [ ! -f "$TC_ENV" ]; then
+        command -v curl >/dev/null 2>&1 || erro 'falta o curl para baixar o compilador portátil'
+        local tmp="$R/out/tc_tmp"
+        rm -rf "$tmp"; mkdir -p "$tmp/home" || erro "não deu para criar $tmp"
+        msg 'baixando o compilador portátil do PSXRecomp (cmake-clang-v1 1.0.14, ~830 MB, uma vez só; instalado em ~/.local/share/retcomm, ~2,5 GB)'
+        executa curl -fL --retry 3 --silent --show-error -o "$tmp/cmake-clang-v1-linux-x64.zip" "$TC_URL"
+        executa env HOME="$tmp/home" RETCOMM_DATA_HOME="$TC_DADOS" "$PY" "$R/psxrecomp/psxrecomp_cli.py" \
+            ensure-toolchain --project-root "$R" --from-zip "$tmp/cmake-clang-v1-linux-x64.zip"
+        rm -rf "$tmp"
+    fi
+    ativa_pack || erro "o compilador portátil não ficou em $TC_ENV (veja $LOG)"
+    tem_nativas || erro "o compilador portátil não tem cmake/ninja/clang que rodem (veja $LOG)"
+    msg "compilador: o portátil ($(dirname "$TC_ENV"))"
 }
 
 # ---------------------------------------------------------------------------- disco
@@ -201,6 +238,8 @@ EOF
     chmod +x "$R/jogar.sh"
 }
 
+# numa geração que retoma depois da etapa 1, o compilador portátil já instalado volta ao PATH
+tem_nativas || ativa_pack
 etapa 1_ferramentas e_ferramentas
 etapa 2_disco e_disco
 [ -f "$IMAGEM" ] || erro "falta o disco: rode com --disco <o .cue, o .chd ou a pasta com eles>"
