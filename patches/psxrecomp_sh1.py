@@ -28,7 +28,11 @@ O gerar.ps1 roda este script antes de compilar; ele pode rodar de novo sem mudar
    e as fases ficavam no interpretador. Sem make, agora: o tcc.c como fonte única (o padrão
    do próprio tcc 0.9.27), a libtcc1.a pelo tcc novo (os objetos x86_64 do lib/Makefile,
    sem o bcheck.o, como o BCHECK_O= do PSXRecomp) e os cabeçalhos do musl copiados como o
-   "make install-headers" faz (com as regras sed do próprio musl). Com make, nada muda.
+   "make install-headers" faz (com as regras sed do próprio musl).
+   E o tcc 0.9.27 não grava o PT_GNU_STACK nos .so; sem ele, o glibc 2.41 ou mais novo
+   (o SteamOS da Legion de teste tem o 2.44) recusa abrir a fase compilada ("cannot enable
+   executable stack"), com make ou sem. O tccelf.c ganha o PT_GNU_STACK (pilha não
+   executável) antes de compilar, e a montagem é sempre esta, tenha make ou não.
    Não entra no hash do gerador de código.
 
 uso: python patches/psxrecomp_sh1.py [pasta do psxrecomp]
@@ -133,24 +137,67 @@ TROCAS_TV = [
 
 
 # ---------------------------------------------------------------- 3. release_stage.py
-MARCA_TCC = 'silent-hill-pc: tcc sem make'
+MARCA_TCC = 'silent-hill-pc: tcc das fases'
 
 ANTES_TCC = '''    Needs a host C compiler and make on the PACKAGING machine only."""
     work = os.path.join(dl_cache, 'tcc_linux_build')
 '''
 DEPOIS_TCC = '''    Needs a host C compiler and make on the PACKAGING machine only."""
-    if shutil.which('make') is None:
-        # silent-hill-pc: tcc sem make (SteamOS has no make; see below)
-        return _sh1_stage_linux_tcc_sem_make(toolchain, dl_cache, pins, log=log)
+    # silent-hill-pc: tcc das fases, built without make and writing PT_GNU_STACK (see below)
+    return _sh1_stage_linux_tcc(toolchain, dl_cache, pins, log=log)
     work = os.path.join(dl_cache, 'tcc_linux_build')
 '''
 FUNCOES_TCC = '''
 
 # ---------------------------------------------------------------------------
-# silent-hill-pc: tcc sem make. The same overlay_toolchain/tcc/ bundle as
-# stage_linux_tcc, built without make, which SteamOS lacks (the staging used to
-# die on "No such file or directory: 'make'" and every overlay stayed
-# interpreted on a Steam Deck).
+# silent-hill-pc: tcc das fases. The same overlay_toolchain/tcc/ bundle as
+# stage_linux_tcc, with two differences:
+# - built without make, which SteamOS lacks (the staging used to die on
+#   "No such file or directory: 'make'" and every overlay stayed interpreted
+#   on a Steam Deck);
+# - its .so carry PT_GNU_STACK. tcc 0.9.27 writes none, so the loader takes
+#   them as needing an executable stack, and glibc 2.41+ refuses to dlopen
+#   them ("cannot enable executable stack as shared object requires"): with
+#   make or without, every overlay stayed interpreted on current distros.
+def _sh1_tcc_gnu_stack(tccelf):
+    """tccelf.c: a DLL gets 4 program headers instead of 3, the two PT_LOAD
+    (layout_sections), a PT_GNU_STACK without PF_X and PT_DYNAMIC, which
+    fill_unloadable_phdr puts last."""
+    with open(tccelf, encoding='latin-1') as f:
+        t = f.read()
+    trocas = [
+        ('        phnum = 3;
+',
+         '        phnum = 4; /* silent-hill-pc: + PT_GNU_STACK */
+'),
+        ('    /* if dynamic section, then add corresponding program header */
+',
+         '    /* silent-hill-pc: PT_GNU_STACK in a DLL (no executable stack) */
+'
+         '    if (!interp && phnum == 4) {
+'
+         '        ph = &phdr[2];
+'
+         '        ph->p_type = PT_GNU_STACK;
+'
+         '        ph->p_flags = PF_R | PF_W;
+'
+         '        ph->p_align = 16;
+'
+         '    }
+
+'
+         '    /* if dynamic section, then add corresponding program header */
+'),
+    ]
+    for antes, depois in trocas:
+        if t.count(antes) != 1:
+            _die('tccelf.c: %r found %d times (tcc %s?)' % (antes.strip(), t.count(antes), '0.9.27'))
+        t = t.replace(antes, depois)
+    with open(tccelf, 'w', encoding='latin-1', newline='') as f:
+        f.write(t)
+
+
 def _sh1_musl_headers(msrc, dest, arch='x86_64'):
     """musl's `make install-headers ARCH=x86_64` by hand: include/*.h and
     include/*/*.h, then arch/generic/bits/*.h overridden by arch/<arch>/bits/*.h,
@@ -187,8 +234,8 @@ def _sh1_musl_headers(msrc, dest, arch='x86_64'):
         f.write(sc + extra)
 
 
-def _sh1_stage_linux_tcc_sem_make(toolchain, dl_cache, pins, log=print):
-    """stage_linux_tcc without make: tcc.c as one source (tcc 0.9.27's own
+def _sh1_stage_linux_tcc(toolchain, dl_cache, pins, log=print):
+    """stage_linux_tcc without make and with PT_GNU_STACK: tcc.c as one source (tcc 0.9.27's own
     default, ONE_SOURCE=1, after its configure wrote config.h), libtcc1.a by
     the new tcc itself (lib/Makefile's x86_64 objects; no bcheck.o, as with
     BCHECK_O=), musl's headers by _sh1_musl_headers. Same layout as
@@ -204,6 +251,7 @@ def _sh1_stage_linux_tcc_sem_make(toolchain, dl_cache, pins, log=print):
     top = 'tcc-' + pins['tcc_version']
     _extract_tar_top_level(src, work, top)
     tcc_src = os.path.join(work, top)
+    _sh1_tcc_gnu_stack(os.path.join(tcc_src, 'tccelf.c'))
     cc = shlex.split(os.environ.get('CC', 'cc'))
     sysroot = os.environ.get('CMAKE_SYSROOT', '')
     sr = ['--sysroot=' + sysroot] if sysroot and os.path.isdir(sysroot) else []
@@ -240,7 +288,7 @@ def _sh1_stage_linux_tcc_sem_make(toolchain, dl_cache, pins, log=print):
                  os.path.join(dest, 'libc-include', 'COPYRIGHT'))
     stage_tcc_notice(dest, pins)
     shutil.rmtree(work)
-    log('TinyCC %s built from source without make, with musl %s headers -> %s'
+    log('TinyCC %s built from source without make (.so with PT_GNU_STACK), with musl %s headers -> %s'
         % (pins['tcc_version'], pins['musl_version'], dest))
 '''
 
