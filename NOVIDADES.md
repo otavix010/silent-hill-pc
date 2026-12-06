@@ -4,6 +4,14 @@ O Otavix Launcher mostra este arquivo na página "Novidades" do jogo. Cada atual
 "## <data> · <versão>" e o texto em português (### pt), inglês (### en) e, quando houver, espanhol (### es).
 As mais novas ficam em cima.
 
+## 06/12/2026 · 0.3.1
+### pt
+- **Fases compiladas também no Linux:** as fases do jogo agora são compiladas no Linux e no SteamOS, como no Windows, em vez de rodar no interpretador. Antes, a preparação do compilador das fases parava no SteamOS (que não tem o `make`) e o jogo ficava sem ele.
+### en
+- **Compiled stages on Linux too:** the game's stages are now compiled on Linux and SteamOS, just like on Windows, instead of running in the interpreter. Previously, setting up the stage compiler stopped on SteamOS (which has no `make`), leaving the game without it.
+### es
+- **Fases compiladas también en Linux:** las fases del juego ahora se compilan en Linux y SteamOS, igual que en Windows, en lugar de ejecutarse en el intérprete. Antes, la preparación del compilador de las fases se detenía en SteamOS (que no tiene `make`) y el juego se quedaba sin él.
+
 ## 05/12/2026 · 0.3.0
 ### pt
 - **Versão para Linux e SteamOS (beta):** o Silent Hill agora também roda nativo no Linux, gerado a partir da sua cópia do disco, como no Windows.
