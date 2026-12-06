@@ -166,29 +166,17 @@ def _sh1_tcc_gnu_stack(tccelf):
     with open(tccelf, encoding='latin-1') as f:
         t = f.read()
     trocas = [
-        ('        phnum = 3;
-',
-         '        phnum = 4; /* silent-hill-pc: + PT_GNU_STACK */
-'),
-        ('    /* if dynamic section, then add corresponding program header */
-',
-         '    /* silent-hill-pc: PT_GNU_STACK in a DLL (no executable stack) */
-'
-         '    if (!interp && phnum == 4) {
-'
-         '        ph = &phdr[2];
-'
-         '        ph->p_type = PT_GNU_STACK;
-'
-         '        ph->p_flags = PF_R | PF_W;
-'
-         '        ph->p_align = 16;
-'
-         '    }
-
-'
-         '    /* if dynamic section, then add corresponding program header */
-'),
+        ('        phnum = 3;\\n',
+         '        phnum = 4; /* silent-hill-pc: + PT_GNU_STACK */\\n'),
+        ('    /* if dynamic section, then add corresponding program header */\\n',
+         '    /* silent-hill-pc: PT_GNU_STACK in a DLL (no executable stack) */\\n'
+         '    if (!interp && phnum == 4) {\\n'
+         '        ph = &phdr[2];\\n'
+         '        ph->p_type = PT_GNU_STACK;\\n'
+         '        ph->p_flags = PF_R | PF_W;\\n'
+         '        ph->p_align = 16;\\n'
+         '    }\\n\\n'
+         '    /* if dynamic section, then add corresponding program header */\\n'),
     ]
     for antes, depois in trocas:
         if t.count(antes) != 1:
